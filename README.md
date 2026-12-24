@@ -10,6 +10,11 @@ JKAIVerse is a full-stack AI platform for projects, workflows, agents, models, a
 - `docs/` — architecture and developer documentation
 - `scripts/` — repository automation
 
+## Documentation
+
+Start at [docs/README.md](docs/README.md) for the API reference, architecture and
+requirements, local setup, and testing/delivery guides.
+
 ## Local development
 
 ```powershell
