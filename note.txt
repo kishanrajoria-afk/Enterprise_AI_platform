@@ -1,0 +1,44 @@
+Start Docker Desktop.
+From the project root, run: docker compose up --build
+
+When the services are ready, open http://localhost:5173.
+
+The API documentation is at http://localhost:8000/docs. 
+Optional observability tools include Grafana at http://localhost:3000 
+and Prometheus at http://localhost:9090. 
+Grafana’s admin/admin credentials are for local development 
+only—don’t use them in a public deployment. 
+See the README and docker-compose.yml.
+
+Sign in
+There’s no pre-seeded demo account. On the sign-in page:
+
+Select Need an account? Register.
+Enter your name, email, and a password of at least 8 characters.
+Select Create account. Registration creates a workspace and signs you in.
+
+For later visits, enter that email and password and select Sign in. 
+On a fresh database, the first registered user gets the admin role. 
+If you’re prompted for an email verification code, MFA is enabled 
+for that account; local Compose doesn’t configure 
+email delivery by default. Microsoft Entra sign-in 
+requires deployment-specific configuration.
+
+On a fresh workspace, show the "Create your first project" empty state. Use "Create sample project" for quick demo setup, or create a project with your own details.
+Use global search ("Search platform pages and projects") with Ctrl+K (or Command+K on macOS) to find platform pages and projects.
+Use the star beside a page or project to add a favorite. Pages and projects you visit appear under Recent.
+Visit Studio, Workflows, or Agents to demonstrate the main workspaces.
+Narrow the browser to mobile width to demonstrate the navigation menu.
+Show the confirmation on sign-out and the Undo action for favorite changes.
+Demo note: Homepage charts and some secondary-module content are simulated/sample UI, 
+not live operational data. Be clear about that when presen
+
+cd /d D:\projects\ai_plateform\code\backend
+py -3.13 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+cd /d D:\projects\ai_plateform\code\frontend
+npm ci
+npm run dev

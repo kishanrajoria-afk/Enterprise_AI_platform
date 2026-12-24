@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: JKAIVerse
+    orgId: 1
+    folder: JKAIVerse
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

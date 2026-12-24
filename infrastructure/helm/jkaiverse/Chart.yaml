@@ -1,0 +1,6 @@
+apiVersion: v2
+name: jkaiverse
+description: JKAIVerse API, execution worker, and frontend
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

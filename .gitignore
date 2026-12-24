@@ -1,0 +1,16 @@
+.env
+*.local
+*.pyc
+__pycache__/
+.pytest_cache/
+.playwright/
+test-results/
+playwright-report/
+coverage/
+.venv/
+venv/
+node_modules/
+dist/
+backend/data/
+*.db
+.DS_Store

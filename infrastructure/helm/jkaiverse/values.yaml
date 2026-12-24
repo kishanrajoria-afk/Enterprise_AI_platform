@@ -1,0 +1,61 @@
+images:
+  backend:
+    repository: jkaiverse/backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  frontend:
+    repository: jkaiverse/frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+
+replicas:
+  backend: 2
+  worker: 1
+  frontend: 2
+
+secret:
+  existingSecret: jkaiverse-runtime
+
+imagePullSecrets: []
+
+objectStorage:
+  bucket: jkaiverse
+  region: us-east-1
+  endpoint: ""
+
+observability:
+  metricsEnabled: true
+  otlpEndpoint: ""
+
+corsOrigins: "https://<frontend-host>"
+
+ingress:
+  enabled: false
+  className: nginx
+  host: <application-host>
+  tls:
+    enabled: false
+    secretName: ""
+
+resources:
+  backend:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  worker:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  frontend:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi

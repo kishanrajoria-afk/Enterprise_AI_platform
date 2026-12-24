@@ -1,0 +1,105 @@
+name: Reusable Helm deployment
+
+on:
+  workflow_call:
+    inputs:
+      deployment_environment:
+        description: GitHub environment name (staging or production)
+        required: true
+        type: string
+      source_sha:
+        description: Tested commit to build and deploy
+        required: true
+        type: string
+      image_tag:
+        description: Immutable image tag
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.deployment_environment }}
+    concurrency:
+      group: deploy-${{ inputs.deployment_environment }}
+      cancel-in-progress: false
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      IMAGE_TAG: ${{ inputs.image_tag }}
+      DEPLOY_ENV: ${{ inputs.deployment_environment }}
+      KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+      KUBE_NAMESPACE: ${{ vars.KUBE_NAMESPACE }}
+      RUNTIME_SECRET_NAME: ${{ vars.RUNTIME_SECRET_NAME || 'jkaiverse-runtime' }}
+      IMAGE_PULL_SECRET: ${{ vars.IMAGE_PULL_SECRET }}
+      INGRESS_HOST: ${{ vars.INGRESS_HOST }}
+      INGRESS_TLS_SECRET: ${{ vars.INGRESS_TLS_SECRET }}
+      OTLP_ENDPOINT: ${{ vars.OTLP_ENDPOINT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - name: Configure image names
+        id: image
+        shell: bash
+        run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ steps.image.outputs.prefix }}-backend:${{ inputs.image_tag }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          tags: ${{ steps.image.outputs.prefix }}-frontend:${{ inputs.image_tag }}
+      - uses: azure/setup-helm@v4
+      - name: Configure Kubernetes access
+        shell: bash
+        run: |
+          : "${KUBE_CONFIG:?Set KUBE_CONFIG in the GitHub environment}"
+          : "${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in the GitHub environment}"
+          : "${IMAGE_PULL_SECRET:?Set IMAGE_PULL_SECRET in the GitHub environment}"
+          : "${INGRESS_HOST:?Set INGRESS_HOST in the GitHub environment}"
+          : "${INGRESS_TLS_SECRET:?Set INGRESS_TLS_SECRET in the GitHub environment}"
+          printf '%s' "$KUBE_CONFIG" > "$RUNNER_TEMP/kubeconfig"
+          chmod 600 "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+      - name: Deploy Helm release
+        shell: bash
+        env:
+          IMAGE_PREFIX: ${{ steps.image.outputs.prefix }}
+        run: |
+          release="jkaiverse-$DEPLOY_ENV"
+          helm_args=(
+            --namespace "$KUBE_NAMESPACE"
+            --create-namespace
+            --set-string "images.backend.repository=$IMAGE_PREFIX-backend"
+            --set-string "images.backend.tag=$IMAGE_TAG"
+            --set-string "images.frontend.repository=$IMAGE_PREFIX-frontend"
+            --set-string "images.frontend.tag=$IMAGE_TAG"
+            --set-string "secret.existingSecret=$RUNTIME_SECRET_NAME"
+            --set ingress.enabled=true
+            --set-string "ingress.host=$INGRESS_HOST"
+            --set ingress.tls.enabled=true
+            --set-string "ingress.tls.secretName=$INGRESS_TLS_SECRET"
+            --wait
+            --timeout 10m
+          )
+          if [[ -n "${OTLP_ENDPOINT:-}" ]]; then
+            helm_args+=(--set-string "observability.otlpEndpoint=$OTLP_ENDPOINT")
+          fi
+          helm_args+=(--set-string "imagePullSecrets[0].name=$IMAGE_PULL_SECRET")
+          helm upgrade --install "$release" infrastructure/helm/jkaiverse "${helm_args[@]}"
